@@ -67,7 +67,7 @@ function educationLines(city: Qualification['city']): string[] {
 export const journey: Place[] = [
   {
     id: 'gorakhpur',
-    memoryPhoto: 'images/gorakhur.jpeg',
+    memoryPhoto: 'images/gorakhur.webp',
     city: 'Gorakhpur',
     state: 'Uttar Pradesh',
     label: 'Roots',
@@ -77,7 +77,7 @@ export const journey: Place[] = [
   },
   {
     id: 'kolkata',
-    memoryPhoto: 'images/kolkata.jpeg',
+    memoryPhoto: 'images/kolkata.webp',
     city: 'Kolkata',
     state: 'West Bengal',
     label: 'School years & BCA',
@@ -87,7 +87,7 @@ export const journey: Place[] = [
   },
   {
     id: 'jamshedpur',
-    memoryPhoto: 'images/jamshedpur.jpeg',
+    memoryPhoto: 'images/jamshedpur.webp',
     city: 'Jamshedpur',
     state: 'Jharkhand',
     label: 'MCA at NIT',
@@ -97,7 +97,7 @@ export const journey: Place[] = [
   },
   {
     id: 'pune',
-    memoryPhoto: 'images/pune.jpeg',
+    memoryPhoto: 'images/pune.webp',
     city: 'Pune',
     state: 'Maharashtra',
     label: 'Android at TCS',
@@ -112,7 +112,7 @@ export const journey: Place[] = [
   },
   {
     id: 'mumbai',
-    memoryPhoto: 'images/mumbai.jpeg',
+    memoryPhoto: 'images/mumbai.webp',
     city: 'Mumbai',
     state: 'Maharashtra',
     label: 'Full-stack at TCS',
@@ -185,6 +185,17 @@ export const training = '29 August 2024–8 September 2024';
 export interface ProjectScreenshot {
   src: string;
   alt: string;
+  width: number;
+  height: number;
+}
+
+function newsDozzScreen(number: number, alt: string): ProjectScreenshot {
+  return {
+    src: `images/newsdozz/${number}.webp`,
+    alt,
+    width: number === 1 ? 756 : 800,
+    height: number === 1 ? 1512 : 1600,
+  };
 }
 
 export const projects = [
@@ -192,12 +203,12 @@ export const projects = [
     name: 'NewsDozz',
     tagline: 'Get your daily dose of news.',
     screenshots: [
-      { src: 'images/newsdozz/1.jpg', alt: 'NewsDozz welcome screen with its flame logo' },
-      { src: 'images/newsdozz/2.jpg', alt: 'Breaking news feed with short article summaries' },
-      { src: 'images/newsdozz/3.jpg', alt: 'Technology selected in the news category tabs' },
-      { src: 'images/newsdozz/4.jpg', alt: 'Language selection dialog over the news feed' },
-      { src: 'images/newsdozz/5.jpg', alt: 'Swipe gesture for bookmarking an article' },
-      { src: 'images/newsdozz/6.jpg', alt: 'Bookmarks screen displaying saved news articles' },
+      newsDozzScreen(1, 'NewsDozz welcome screen with its flame logo'),
+      newsDozzScreen(2, 'Breaking news feed with short article summaries'),
+      newsDozzScreen(3, 'Technology selected in the news category tabs'),
+      newsDozzScreen(4, 'Language selection dialog over the news feed'),
+      newsDozzScreen(5, 'Swipe gesture for bookmarking an article'),
+      newsDozzScreen(6, 'Bookmarks screen displaying saved news articles'),
     ] satisfies ProjectScreenshot[],
     description:
       'An Android news delivery application that presents articles in concise, one-line summaries using the GNews API.',
@@ -223,7 +234,12 @@ export const projects = [
     name: 'WordWise',
     tagline: 'Your online wordbook.',
     screenshots: [
-      { src: 'images/wordwise/1.png', alt: 'WordWise dictionary lookup interface' },
+      {
+        src: 'images/wordwise/1.webp',
+        alt: 'WordWise dictionary lookup interface',
+        width: 1050,
+        height: 550,
+      },
     ] satisfies ProjectScreenshot[],
     description: 'A responsive web application that retrieves word details using a dictionary API.',
     features: [
@@ -258,17 +274,17 @@ export const hobbies = [
   {
     name: 'Badminton',
     detail: 'Away from the screen,\nI’m always up for badminton.',
-    image: 'images/badminton.jpeg',
+    image: 'images/badminton.webp',
   },
   {
     name: 'Solving Rubik’s Cubes',
     detail: 'Another kind of problem-solving I enjoy: solving Rubik’s Cubes.',
-    image: 'images/rubiks-cube.jpeg',
+    image: 'images/rubiks-cube.webp',
   },
   {
     name: 'Playing video games',
     detail: 'I like games that let me get lost.\nFar Cry, Watch Dogs, and GTA.',
-    image: 'images/gaming.jpeg',
+    image: 'images/gaming.webp',
     expandable: true,
   },
 ];
