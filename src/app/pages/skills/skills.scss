@@ -13,27 +13,33 @@
 .skills-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 35px;
+  gap: clamp(1rem, 2vw, 1.75rem);
   margin-top: 40px;
+}
+.skills-grid > div:last-child {
+  grid-column: 1 / -1;
 }
 .skills-grid .depth-card {
   padding: clamp(0.7rem, 2vw, 1.2rem);
   overflow-wrap: anywhere;
 }
-.skills-grid h3 {
+.skills-grid h2 {
+  margin: 0 0 1em;
   font-size: 0.85rem;
   letter-spacing: 0;
 }
-.skills-grid p {
-  font-size: 0.8rem;
-  line-height: 1.9;
+.skills-grid .tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tags small {
+  margin-inline-start: 0.25rem;
+  color: var(--coral);
+  font-size: 0.6rem;
 }
 @media (max-width: 700px) {
   .skills-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 25px;
-  }
-  .skills-grid > div:last-child {
-    grid-column: 1/-1;
   }
 }

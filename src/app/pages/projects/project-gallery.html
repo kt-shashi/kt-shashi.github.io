@@ -1,6 +1,20 @@
-<div class="preview" [class.portrait-series]="screenshots().length > 1">
+<div #preview class="preview" [class.portrait-series]="screenshots().length > 1">
   @for (shot of visible(); track shot.src) {
-    <img [src]="shot.src" [alt]="shot.alt" data-cursor-exclude draggable="false" />
+    <button
+      type="button"
+      class="shot"
+      [attr.aria-label]="'Enlarge screenshot: ' + shot.alt"
+      (click)="enlarge(page() * 2 + $index)"
+    >
+      <img
+        [src]="shot.src"
+        [alt]="shot.alt"
+        [width]="shot.width"
+        [height]="shot.height"
+        data-cursor-exclude
+        draggable="false"
+      />
+    </button>
   }
 </div>
 @if (pages() > 1) {
@@ -21,3 +35,32 @@
     </button>
   </div>
 }
+<dialog
+  #viewer
+  [attr.aria-label]="name() + ' screenshots'"
+  (close)="closed()"
+  (click)="$event.target === viewer && viewer.close()"
+  (keydown.arrowleft)="stepEnlarged(-1)"
+  (keydown.arrowright)="stepEnlarged(1)"
+>
+  @if (enlargedShot(); as shot) {
+    <figure>
+      <img
+        [src]="shot.src"
+        [alt]="shot.alt"
+        [width]="shot.width"
+        [height]="shot.height"
+        draggable="false"
+      />
+      <figcaption aria-live="polite">{{ shot.alt }}</figcaption>
+    </figure>
+    <div class="controls">
+      @if (screenshots().length > 1) {
+        <button type="button" (click)="stepEnlarged(-1)" aria-label="Previous screenshot">←</button>
+        <span>{{ (enlarged() ?? 0) + 1 }} of {{ screenshots().length }}</span>
+        <button type="button" (click)="stepEnlarged(1)" aria-label="Next screenshot">→</button>
+      }
+      <button type="button" class="close" (click)="viewer.close()">Close</button>
+    </div>
+  }
+</dialog>

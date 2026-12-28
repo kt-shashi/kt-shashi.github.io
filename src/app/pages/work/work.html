@@ -7,14 +7,14 @@
     </div>
   </div>
   <div class="employer-heading">
-    <h3>Tata Consultancy Services</h3>
+    <h2>Tata Consultancy Services</h2>
     <span>2024 — Present</span>
   </div>
   @for (job of experience; track job.id; let i = $index) {
     @if (i === 2) {
       <p class="training"><span>TCS TRAINING</span>{{ training }}</p>
       <div class="employer-heading">
-        <h3>{{ job.employer }}</h3>
+        <h2>{{ job.employer }}</h2>
         <span>{{ job.location }}</span>
       </div>
     }
@@ -28,7 +28,17 @@
         </span>
         <p>{{ job.dates }}</p>
         @if (job.title) {
-          <span>{{ job.title }}</span>
+          <span class="title">{{ job.title }}</span>
+        }
+        @if (job.highlights) {
+          <dl class="highlights">
+            @for (highlight of job.highlights; track highlight.label) {
+              <div>
+                <dt>{{ highlight.label }}</dt>
+                <dd>{{ highlight.value }}</dd>
+              </div>
+            }
+          </dl>
         }
       </div>
       <div>

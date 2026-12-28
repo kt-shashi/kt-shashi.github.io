@@ -16,6 +16,7 @@ export const identity = {
   intro:
     'I build Angular interfaces and Spring Boot APIs, with experience across enterprise applications and Android development.',
   email: 'shkt03@gmail.com',
+  github: 'https://github.com/kt-shashi',
 };
 interface Qualification {
   city: 'Kolkata' | 'Jamshedpur';
@@ -134,6 +135,7 @@ export interface Experience {
   title?: string;
   dates: string;
   points: string[];
+  highlights?: { value: string; label: string }[];
   tech: string[];
   certificate?: string;
 }
@@ -150,6 +152,11 @@ export const experience: Experience[] = [
       'Built responsive Angular interfaces and Spring Boot REST APIs for managing business continuity plans, drills, risk assessments, and compliance workflows.',
       'Developed interactive dashboards to visualise 40+ policy-defined KRAs across 6 organisational levels, enabling stakeholders to monitor compliance and performance.',
       'Collaborated with database, QA, and business teams to deliver enhancements, troubleshoot production issues, and resolve defects within defined SLAs.',
+    ],
+    highlights: [
+      { value: '55', label: 'countries' },
+      { value: '40+', label: 'KRAs visualised' },
+      { value: '6', label: 'organisational levels' },
     ],
     tech: ['Java', 'Spring Boot', 'Angular', 'SQL'],
   },
@@ -176,6 +183,7 @@ export const experience: Experience[] = [
       'Groupalike: conducted app localization, contributing to 20% user growth.',
       'Optimized layout rendering, fixed memory leaks, and resolved bugs.',
     ],
+    highlights: [{ value: '20%', label: 'Groupalike user growth' }],
     tech: ['Java', 'Kotlin', 'LeakCanary', 'GTranslate', 'MVVM', 'XML', 'Android Studio'],
     certificate:
       'https://drive.google.com/file/d/1YojW8B7tmdhq0IlHWtYpXSEZ4EtvaFzO/view?usp=sharing',
@@ -253,7 +261,10 @@ export const projects = [
 ];
 export const skills = [
   { name: 'Languages', items: ['C', 'C++ — proficient', 'Java', 'SQL', 'Kotlin'] },
-  { name: 'Frontend', items: ['Angular', 'HTML, CSS, JavaScript — basic'] },
+  {
+    name: 'Frontend',
+    items: ['Angular', 'HTML — basic', 'CSS — basic', 'JavaScript — basic'],
+  },
   { name: 'Backend', items: ['Spring Boot'] },
   { name: 'Android', items: ['Android development', 'XML layouts'] },
   { name: 'Databases & services', items: ['MySQL', 'Firebase'] },
