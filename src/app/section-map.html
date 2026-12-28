@@ -1,6 +1,6 @@
 @if (thumbnail() < 1) {
   <svg [attr.viewBox]="viewBox()" [style.opacity]="1 - thumbnail()" aria-hidden="true">
-    <g app-map-geography />
+    <g app-map-geography [dotted]="dotted()" />
     @if (detail(); as region) {
       <g [attr.opacity]="detailOpacity()">
         <path
@@ -15,6 +15,14 @@
         />
         <g [attr.opacity]="pinOpacity()">
           @for (pin of region.pins; track pin.id) {
+            @if (landed()) {
+              <circle
+                class="ping"
+                [attr.cx]="pin.x"
+                [attr.cy]="pin.y"
+                [attr.r]="frame().width * 0.009"
+              />
+            }
             <circle
               [attr.cx]="pin.x"
               [attr.cy]="pin.y"
@@ -34,6 +42,22 @@
             </text>
           }
         </g>
+      </g>
+    }
+    @if (route(); as route) {
+      <g class="route">
+        <path [attr.d]="route.path" [attr.stroke-width]="frame().width * 0.0024" />
+        <circle
+          [attr.cx]="route.from.x"
+          [attr.cy]="route.from.y"
+          [attr.r]="frame().width * 0.005"
+        />
+        <circle
+          class="blip"
+          [attr.cx]="route.blip.x"
+          [attr.cy]="route.blip.y"
+          [attr.r]="frame().width * 0.008"
+        />
       </g>
     }
   </svg>

@@ -1,8 +1,12 @@
-<nav aria-label="Main navigation">
+<nav aria-label="Main navigation" [class.travelling]="destination()">
   <a routerLink="/journey" class="brand">{{ identity.name }}<span>.</span></a>
   @for (section of sections; track section.path) {
-    <a [routerLink]="['/', section.path]" routerLinkActive="active" ariaCurrentWhenActive="page">{{
-      section.label
-    }}</a>
+    <a
+      [routerLink]="['/', section.path]"
+      [class.heading]="destination() === section.path"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      >{{ section.label }}</a
+    >
   }
 </nav>

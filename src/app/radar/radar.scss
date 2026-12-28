@@ -1,0 +1,52 @@
+:host {
+  display: none;
+}
+@media (min-width: 1001px) and (min-height: 700px) {
+  :host {
+    grid-area: radar;
+    display: block;
+    justify-self: end;
+    width: 7.5rem;
+    margin-inline-end: var(--gutter);
+    color: var(--muted);
+    font-size: 0.65rem;
+    line-height: 1.4;
+  }
+}
+.screen {
+  position: relative;
+  contain: strict;
+  aspect-ratio: 1040 / 960;
+  margin-block-end: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: rgb(25 40 61 / 40%);
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(transparent, black 13%);
+}
+path {
+  fill: #24364f;
+}
+i {
+  position: absolute;
+  width: 5px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.45;
+}
+.active {
+  background: var(--coral);
+  opacity: 1;
+}
+.view {
+  position: absolute;
+  border: 1px solid var(--cream);
+  border-radius: 3px;
+  background: rgb(245 235 216 / 7%);
+}

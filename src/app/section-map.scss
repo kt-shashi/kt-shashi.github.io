@@ -15,6 +15,23 @@ img {
 
 img {
   object-fit: contain;
+  will-change: transform, opacity;
+}
+
+.route {
+  fill: var(--coral);
+
+  path {
+    fill: none;
+    stroke: var(--coral);
+    stroke-linecap: round;
+  }
+}
+
+.blip {
+  stroke: var(--cream);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
 }
 
 text {

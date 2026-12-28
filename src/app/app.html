@@ -13,15 +13,29 @@
   id="main"
   tabindex="-1"
   [class.has-state-map]="region"
+  [class.in-flight]="scene"
   [style.opacity]="scene?.contentOpacity"
+  [style.scale]="contentScale()"
 >
   <div class="page"><router-outlet /></div>
+  @if (nextStop(); as next) {
+    <footer class="next-stop section-shell">
+      <a [routerLink]="['/', next.path]">
+        <span class="eyebrow">{{
+          next.path === 'journey' ? 'Back to the start' : 'Next stop'
+        }}</span>
+        <strong>{{ next.label }}</strong>
+        <span>{{ next.city }}</span>
+      </a>
+    </footer>
+  }
 </main>
 @if (scene) {
   <div
     class="map-transition"
     aria-hidden="true"
     [class.behind-content]="scene.contentOpacity !== undefined"
+    (click)="mapTransition.finish()"
   >
     <div class="map-backdrop" [style.opacity]="scene.backdrop"></div>
     <app-section-map
@@ -29,15 +43,26 @@
       [camera]="scene.camera"
       [detailOpacity]="scene.detail"
       [thumbnailOpacity]="scene.thumbnail"
+      [route]="mapTransition.route()"
       [style.left.px]="scene.box.x"
       [style.top.px]="scene.box.y"
       [style.width.px]="scene.box.width"
       [style.height.px]="scene.box.height"
       [style.opacity]="scene.opacity"
     />
+    @if (mapTransition.destination(); as destination) {
+      <app-flight-hud
+        [camera]="scene.camera"
+        [destination]="destination"
+        [style.opacity]="hudOpacity()"
+      />
+    }
   </div>
 }
-<div class="animation-settings">
+@if (activeSection(); as section) {
+  <app-radar [section]="section" />
+}
+<aside class="animation-settings" aria-label="Display settings">
   <button
     type="button"
     role="switch"
@@ -57,5 +82,5 @@
       }}
     </span>
   </button>
-</div>
+</aside>
 <app-cursor />

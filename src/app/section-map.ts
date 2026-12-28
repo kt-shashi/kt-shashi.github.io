@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { indiaFrame, MapBox, mapCropStyle, MapRegion, mapRegions } from './data/map-views';
+import { flyRoute } from './map-flight';
 import { MapGeography } from './map-geography';
 
 function viewBox({ x, y, width, height }: MapBox): string {
@@ -23,20 +24,24 @@ export class SectionMap {
   readonly camera = input<MapBox>();
   readonly detailOpacity = input(1);
   readonly thumbnailOpacity = input<number>();
+  readonly route = input<ReturnType<typeof flyRoute> | null>(null);
 
   readonly detail = computed(() => {
     const region = this.region();
     return region ? mapRegions[region] : null;
   });
   readonly frame = computed(() => this.camera() ?? this.detail()?.cityFrame ?? indiaFrame);
+  readonly dotted = computed(() => this.frame() === indiaFrame);
   readonly pinOpacity = computed(() => {
     const region = this.detail();
     if (!region) return 0;
     const zoom =
       (region.stateFrame.width - this.frame().width) /
       (region.stateFrame.width - region.cityFrame.width);
-    return Math.min(1, Math.max(0, zoom));
+    // The district artwork names the same cities, so these go before it takes over.
+    return Math.min(1, Math.max(0, zoom)) * Math.max(0, 1 - 4 * this.thumbnail());
   });
+  readonly landed = computed(() => this.pinOpacity() > 0.95);
   readonly viewBox = computed(() => viewBox(this.frame()));
   readonly thumbnailImage = computed(() => {
     const region = this.region();

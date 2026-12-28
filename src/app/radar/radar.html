@@ -1,0 +1,15 @@
+<div class="screen">
+  <svg [attr.viewBox]="viewBox"><path [attr.d]="land" /></svg>
+  @for (stop of stops(); track stop.id) {
+    <i [class.active]="stop.active" [style.left.%]="stop.left" [style.top.%]="stop.top"></i>
+  }
+  @let area = view();
+  <div
+    class="view"
+    [style.left.%]="area.left"
+    [style.top.%]="area.top"
+    [style.width.%]="area.width"
+    [style.height.%]="area.height"
+  ></div>
+</div>
+<span>{{ place() }}</span>

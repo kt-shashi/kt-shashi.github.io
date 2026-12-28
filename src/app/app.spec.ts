@@ -59,6 +59,20 @@ describe('Portfolio interactions', () => {
     c.peek(journey[0], event);
     expect(c.active()?.city).toBe('Gorakhpur');
   });
+  it('leads from each page to the next one and from the last back to the map', async () => {
+    const f = await openPortfolio();
+    const page: HTMLElement = f.nativeElement;
+    expect(page.querySelector('.next-stop')).toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/work');
+    for (const section of [...sections.slice(2), sections[0]]) {
+      await f.whenStable();
+      const link = page.querySelector<HTMLAnchorElement>('.next-stop a')!;
+      expect(link.querySelector('strong')?.textContent).toBe(section.label);
+      link.click();
+      await f.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/' + section.path);
+    }
+  });
   it('keeps all geographic points inside the map crop', () => {
     const c = TestBed.createComponent(Journey).componentInstance;
     for (const p of c.places) {

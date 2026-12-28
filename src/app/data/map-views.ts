@@ -8,8 +8,17 @@ export interface MapBox {
   height: number;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export const indiaFrame: MapBox = { x: 110, y: 20, width: 1000, height: 670 };
 export const mapAspect = indiaFrame.height / indiaFrame.width;
+
+export function centreOf({ x, y, width, height }: MapBox): Point {
+  return { x: x + width / 2, y: y + height / 2 };
+}
 
 export function mapCropStyle(frame: MapBox, south = frame.y + frame.height) {
   const [west, east] = indiaHorizontalBounds;
@@ -23,16 +32,36 @@ export function mapCropStyle(frame: MapBox, south = frame.y + frame.height) {
 
 export type MapRegion = 'maharashtra' | 'jharkhand' | 'west-bengal';
 
+const radians = Math.PI / 180;
+const mercatorY = (latitude: number) => Math.log(Math.tan(Math.PI / 4 + (latitude * radians) / 2));
+
 export function project([lon, lat]: [number, number]): [number, number] {
-  const r = Math.PI / 180;
-  const mercatorY = (latitude: number) => Math.log(Math.tan(Math.PI / 4 + (latitude * r) / 2));
   return [
-    projection.translate[0] + (lon - projection.center[0]) * r * projection.scale,
+    projection.translate[0] + (lon - projection.center[0]) * radians * projection.scale,
     projection.translate[1] - (mercatorY(lat) - mercatorY(projection.center[1])) * projection.scale,
   ];
 }
 
-function frameAt(x: number, y: number, width: number): MapBox {
+export function unproject({ x, y }: Point): [number, number] {
+  const mercator =
+    mercatorY(projection.center[1]) - (y - projection.translate[1]) / projection.scale;
+  return [
+    projection.center[0] + (x - projection.translate[0]) / projection.scale / radians,
+    (2 * Math.atan(Math.exp(mercator)) - Math.PI / 2) / radians,
+  ];
+}
+
+const kmPerDegree = 111.32;
+
+/** How high a camera with a 60° view would hover to see this much of the map, in kilometres. */
+export function cameraAltitude(camera: MapBox): number {
+  const [, latitude] = unproject(centreOf(camera));
+  const degrees = camera.width / projection.scale / radians;
+  const width = degrees * kmPerDegree * Math.cos(latitude * radians);
+  return width / 2 / Math.tan(30 * radians);
+}
+
+export function frameAt(x: number, y: number, width: number): MapBox {
   const height = width * mapAspect;
   return { x: x - width / 2, y: y - height / 2, width, height };
 }
@@ -59,6 +88,8 @@ function region(
     artworkFrame,
     cityFrame: frameAt(x, y, cityWidth),
     pins,
+    /** Where a route to or from this state ends: the latest of its cities. */
+    hub: pins[pins.length - 1],
   };
 }
 
@@ -99,3 +130,10 @@ export const sectionRegions = {
 } as const satisfies Record<string, MapRegion | null>;
 
 export type MapSection = keyof typeof sectionRegions;
+
+export function sectionPlace(section: MapSection): { city?: string; state?: string } {
+  const region = sectionRegions[section];
+  if (!region) return {};
+  const { name, pins } = mapRegions[region];
+  return { city: pins.map((pin) => pin.name).join(' & '), state: name };
+}

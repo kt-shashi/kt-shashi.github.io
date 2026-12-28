@@ -1,7 +1,15 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { NavigationCancel, NavigationError, Router } from '@angular/router';
+import {
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+} from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  centreOf,
+  frameAt,
   indiaFrame,
   mapAspect,
   MapBox,
@@ -10,6 +18,17 @@ import {
   mapRegions,
   sectionRegions,
 } from './data/map-views';
+import {
+  flyRoute,
+  hops,
+  overview,
+  playSteps,
+  Route,
+  sharedView,
+  snap,
+  Step,
+  zoomCamera,
+} from './map-flight';
 
 interface MapScene {
   box: MapBox;
@@ -20,16 +39,20 @@ interface MapScene {
   opacity: number;
   backdrop: number;
   contentOpacity?: number;
+  /** How much of the route between the two cities has been flown. */
+  route: number;
 }
 
-type Step = [duration: number, scene: MapScene];
+interface Trip {
+  destination: MapSection;
+  route: Route | null;
+}
 
-const fadeTime = 360;
-const contentRevealTime = 560;
-const artworkSettleTime = 460;
-const cityTime = 510;
-const stateTime = 640;
-const travelTime = 480;
+const clearTime = 240;
+const hopTime = 340;
+const panTime = 560;
+const settleTime = 380;
+const revealTime = 420;
 const animationPreference = 'portfolio-map-animations';
 export const stateMapOpacity = 0.32;
 
@@ -37,6 +60,10 @@ export function mapBackgroundOpacity(section: MapSection): number | undefined {
   if (sectionRegions[section]) return stateMapOpacity;
   if (section === 'about' || section === 'contact') return 0.2;
   return undefined;
+}
+
+export function currentSection(router: Router): MapSection | undefined {
+  return router.routerState.snapshot.root.firstChild?.routeConfig?.path as MapSection | undefined;
 }
 
 function storedAnimationsEnabled(): boolean {
@@ -47,39 +74,118 @@ function storedAnimationsEnabled(): boolean {
   }
 }
 
-function interpolateBox(from: MapBox, to: MapBox, t: number): MapBox {
+function mixScenes(from: MapScene, to: MapScene, t: number): MapScene {
+  const mix = (a: number, b: number) => a + (b - a) * t;
   return {
-    x: from.x + (to.x - from.x) * t,
-    y: from.y + (to.y - from.y) * t,
-    width: from.width + (to.width - from.width) * t,
-    height: from.height + (to.height - from.height) * t,
+    box: {
+      x: mix(from.box.x, to.box.x),
+      y: mix(from.box.y, to.box.y),
+      width: mix(from.box.width, to.box.width),
+      height: mix(from.box.height, to.box.height),
+    },
+    camera: zoomCamera(from.camera, to.camera, t),
+    region: to.region ?? from.region,
+    detail: mix(from.detail, to.detail),
+    thumbnail: mix(from.thumbnail, to.thumbnail),
+    opacity: mix(from.opacity, to.opacity),
+    backdrop: mix(from.backdrop, to.backdrop),
+    contentOpacity:
+      to.contentOpacity === undefined
+        ? undefined
+        : mix(from.contentOpacity ?? 0, to.contentOpacity),
+    route: mix(from.route, to.route),
   };
 }
 
-function interpolateCamera(from: MapBox, to: MapBox, t: number): MapBox {
-  const linear = interpolateBox(from, to, t);
-  const scale = (to.width / from.width) ** t;
-  const width = from.width * scale;
-  const height = from.height * scale;
+/** India across the whole page area, with none of its states picked out. */
+function countryScene(panel: DOMRect): MapScene {
+  const width = Math.min(panel.width, panel.height / mapAspect) * 0.96;
+  const height = width * mapAspect;
   return {
-    x: linear.x + (linear.width - width) / 2,
-    y: linear.y + (linear.height - height) / 2,
-    width,
-    height,
+    box: { x: (panel.width - width) / 2, y: (panel.height - height) / 2, width, height },
+    camera: indiaFrame,
+    region: null,
+    detail: 0,
+    thumbnail: 0,
+    opacity: 1,
+    backdrop: 1,
+    route: 0,
   };
 }
 
-function overviewCamera(region: MapRegion): MapBox {
-  const city = mapRegions[region].cityFrame;
-  const offsetX = city.x + city.width / 2 - (indiaFrame.x + indiaFrame.width / 2);
-  const offsetY = city.y + city.height / 2 - (indiaFrame.y + indiaFrame.height / 2);
-  return { ...indiaFrame, x: indiaFrame.x + offsetX * 0.2, y: indiaFrame.y + offsetY * 0.1 };
+function routeBetween(source: MapSection, destination: MapSection): Route | null {
+  const from = sectionRegions[source];
+  const to = sectionRegions[destination];
+  return from && to && from !== to ? [mapRegions[from].hub, mapRegions[to].hub] : null;
+}
+
+function flightSteps(
+  start: MapScene,
+  country: MapScene,
+  destination: MapSection,
+  hasRoute: boolean,
+): Step<MapScene>[] {
+  const region = sectionRegions[destination];
+  const target = region && mapRegions[region];
+  const zoomedIn = start.camera.width < indiaFrame.width * 0.95;
+  const steps: Step<MapScene>[] = [];
+  const hop = (camera: MapBox, view?: Partial<MapScene>) =>
+    steps.push({ duration: hopTime, ease: snap, to: { ...country, camera, ...view } });
+  const cross = (camera: MapBox, view?: Partial<MapScene>) =>
+    steps.push({ duration: panTime, to: { ...country, camera, route: 1, ...view } });
+
+  // Clear the page away, unless the flight picks up from one that already has.
+  if (start.opacity < 1 || start.backdrop < 1 || start.contentOpacity) {
+    const { x, y } = centreOf(indiaFrame);
+    const lifted = frameAt(x, y, indiaFrame.width * 1.12);
+    steps.push({
+      duration: clearTime,
+      to: {
+        ...start,
+        box: country.box,
+        camera: target || zoomedIn ? start.camera : lifted,
+        opacity: 1,
+        backdrop: 1,
+        contentOpacity: start.contentOpacity === undefined ? undefined : 0,
+      },
+    });
+  }
+
+  if (!target) {
+    if (zoomedIn) hops(start.camera, indiaFrame).forEach((camera) => hop(camera));
+    return steps;
+  }
+
+  const outlined = { region, detail: 0.75 };
+  const nearby = sharedView(start.camera, target.stateFrame);
+  if (nearby) {
+    hop(nearby, hasRoute ? {} : outlined);
+    if (hasRoute) cross(nearby, outlined);
+  } else {
+    const approach = zoomedIn ? overview(target.stateFrame) : indiaFrame;
+    if (zoomedIn) {
+      hops(start.camera, overview(start.camera)).forEach((camera) => hop(camera));
+      cross(approach);
+    }
+    hops(approach, target.stateFrame).forEach((camera) => hop(camera, { ...outlined, route: 1 }));
+  }
+  hop(target.cityFrame, { region, detail: 1, route: 1 });
+  return steps;
 }
 
 @Injectable({ providedIn: 'root' })
 export class MapTransition {
   private readonly currentScene = signal<MapScene | null>(null);
   readonly scene = this.currentScene.asReadonly();
+  /** What Journey’s own map is showing, so the radar can follow it. */
+  readonly journeyCamera = signal<MapBox | null>(null);
+  private readonly trip = signal<Trip | null>(null);
+  readonly destination = computed(() => this.trip()?.destination);
+  readonly route = computed(() => {
+    const route = this.trip()?.route;
+    const flown = this.scene()?.route;
+    return route && flown ? flyRoute(route, flown) : null;
+  });
   private readonly motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private readonly systemMotionReduced = signal(this.motionQuery?.matches ?? true);
   private readonly userAnimationsEnabled = signal(storedAnimationsEnabled());
@@ -89,7 +195,7 @@ export class MapTransition {
   );
   private panel?: HTMLElement;
   private navigationId?: number;
-  private frame = 0;
+  private stop?: () => void;
   private resolve?: (proceed: boolean) => void;
   private introClaimed = false;
 
@@ -103,16 +209,25 @@ export class MapTransition {
       this.motionQuery?.removeEventListener?.('change', onMotionChange);
     });
 
-    inject(Router)
-      .events.pipe(takeUntilDestroyed())
-      .subscribe((event) => {
-        if (
-          (event instanceof NavigationCancel || event instanceof NavigationError) &&
-          event.id === this.navigationId
-        ) {
-          this.finish(false);
-        }
-      });
+    const router = inject(Router);
+    router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationSkipped) {
+        // The visitor chose the page they were leaving, so bring the held map back down to it.
+        const section = currentSection(router);
+        if (!section || !this.scene() || this.navigationId !== undefined) return;
+        this.navigationId = event.id;
+        void this.arrive(event.id, section, null);
+      } else if (
+        (event instanceof NavigationCancel || event instanceof NavigationError) &&
+        event.id === this.navigationId
+      ) {
+        const rerouted =
+          event instanceof NavigationCancel &&
+          event.code === NavigationCancellationCode.SupersededByNewNavigation;
+        if (rerouted) this.hold(false);
+        else this.finish(false);
+      }
+    });
   }
 
   toggleAnimations() {
@@ -147,85 +262,27 @@ export class MapTransition {
   }
 
   play(id: number, source: MapSection, destination: MapSection): boolean | Promise<boolean> {
-    this.finish();
-    if (!this.animationsEnabled()) return true;
+    const held = this.hold();
+    if (source === destination) {
+      // There is nowhere to fly, but arrive() still has to bring a held map back down.
+      if (held) this.navigationId = id;
+      return true;
+    }
     const panel = this.panel?.getBoundingClientRect();
-    if (!panel?.width || !panel.height) return true;
+    if (!this.animationsEnabled() || !panel?.width || !panel.height) {
+      this.finish();
+      return true;
+    }
 
     this.navigationId = id;
-    const width = Math.min(panel.width, panel.height / mapAspect) * 0.96;
-    const height = width * mapAspect;
-    const country: MapScene = {
-      box: { x: (panel.width - width) / 2, y: (panel.height - height) / 2, width, height },
-      camera: indiaFrame,
-      region: null,
-      detail: 0,
-      thumbnail: 0,
-      opacity: 1,
-      backdrop: 1,
-    };
-
-    const sourceRegion = sectionRegions[source];
-    const sourceOpacity = mapBackgroundOpacity(source);
-    const destinationRegion = sectionRegions[destination];
-    const travel = sourceRegion && destinationRegion && sourceRegion !== destinationRegion;
-    const anchor = source === 'journey' ? this.anchor(panel) : null;
-    const steps: Step[] = [];
-    if (sourceRegion) {
-      const artwork = mapRegions[sourceRegion].artworkFrame;
-      const overview = travel ? { ...country, camera: overviewCamera(sourceRegion) } : country;
-      const background = {
-        ...country,
-        camera: artwork,
-        region: sourceRegion,
-        detail: 1,
-        thumbnail: 1,
-        opacity: stateMapOpacity,
-        contentOpacity: 1,
-      };
-      this.currentScene.set(background);
-      steps.push(
-        [240, { ...background, contentOpacity: 0 }],
-        [180, { ...background, opacity: 1, contentOpacity: 0 }],
-        [
-          cityTime,
-          {
-            ...country,
-            region: sourceRegion,
-            detail: 0.75,
-            camera: interpolateCamera(artwork, overview.camera, 0.42),
-          },
-        ],
-        [stateTime, overview],
-      );
-    } else if (anchor) {
-      this.currentScene.set({
-        ...country,
-        box: anchor.box,
-        camera: anchor.camera ?? indiaFrame,
-        opacity: 0,
-        backdrop: 0,
-      });
-      steps.push([fadeTime, country]);
-    } else if (sourceOpacity !== undefined) {
-      this.currentScene.set({ ...country, opacity: sourceOpacity, contentOpacity: 1 });
-      steps.push([fadeTime, { ...country, contentOpacity: 0 }]);
-    } else {
-      this.currentScene.set({ ...country, opacity: 0, backdrop: 0 });
-      steps.push([fadeTime, country]);
+    const country = countryScene(panel);
+    const start = held ?? this.departure(source, country, panel);
+    this.currentScene.set(start);
+    // Clicking the same link again carries on with the trip that is already under way.
+    if (!held || this.destination() !== destination) {
+      this.trip.set({ destination, route: held ? null : routeBetween(source, destination) });
     }
-
-    if (destinationRegion) {
-      const city = this.cityScene(country, destinationRegion);
-      steps.push(
-        travel
-          ? [travelTime, { ...country, camera: overviewCamera(destinationRegion) }]
-          : [100, country],
-        [stateTime, this.stateScene(city, destinationRegion)],
-        [cityTime, city],
-      );
-    }
-    return this.animate(steps);
+    return this.animate(flightSteps(start, country, destination, !!this.trip()?.route));
   }
 
   async arrive(id: number, destination: MapSection, fragment: string | null) {
@@ -236,33 +293,63 @@ export class MapTransition {
     const anchor = destination === 'journey' && !fragment ? this.anchor(panel) : null;
     const region = sectionRegions[destination];
     const opacity = mapBackgroundOpacity(destination);
-    const hidden = { ...scene, contentOpacity: 0 };
+    const hidden = { ...scene, contentOpacity: scene.contentOpacity ?? 0 };
     this.currentScene.set(hidden);
-    const steps: Step[] = [];
+    const steps: Step<MapScene>[] = [];
     if (opacity !== undefined) {
-      const background = region
-        ? { ...hidden, camera: mapRegions[region].artworkFrame, thumbnail: 1 }
-        : hidden;
-      if (region) steps.push([artworkSettleTime, background]);
-      steps.push([contentRevealTime, { ...background, opacity, contentOpacity: 1 }]);
+      const resting = region
+        ? { ...hidden, region, camera: mapRegions[region].artworkFrame, thumbnail: 1 }
+        : { ...hidden, camera: indiaFrame, thumbnail: 0 };
+      if (region) steps.push({ duration: settleTime, to: resting });
+      steps.push({ duration: revealTime, to: { ...resting, opacity, contentOpacity: 1 } });
     } else {
-      const positioned = anchor?.visible ? { ...hidden, box: anchor.box } : hidden;
-      if (anchor?.visible) steps.push([fadeTime, positioned]);
-      steps.push([
-        contentRevealTime,
-        { ...positioned, opacity: 0, backdrop: 0, contentOpacity: 1 },
-      ]);
+      const positioned = anchor?.visible
+        ? { ...hidden, box: anchor.box, camera: indiaFrame, thumbnail: 0 }
+        : hidden;
+      if (anchor?.visible) steps.push({ duration: settleTime, to: positioned });
+      steps.push({
+        duration: revealTime,
+        to: { ...positioned, opacity: 0, backdrop: 0, contentOpacity: 1 },
+      });
     }
     await this.animate(steps);
     if (this.navigationId === id) this.finish();
   }
 
   finish(proceed = true) {
-    cancelAnimationFrame(this.frame);
+    this.hold(proceed);
     this.currentScene.set(null);
+    this.trip.set(null);
+  }
+
+  /** Stops the animation and leaves its last frame up for another trip to continue from. */
+  private hold(proceed = true): MapScene | null {
+    this.stop?.();
+    this.stop = undefined;
     this.navigationId = undefined;
     this.resolve?.(proceed);
     this.resolve = undefined;
+    return this.scene();
+  }
+
+  /** The scene that matches what a page already shows, so the flight starts without a jump. */
+  private departure(source: MapSection, country: MapScene, panel: DOMRect): MapScene {
+    const region = sectionRegions[source];
+    const opacity = mapBackgroundOpacity(source);
+    if (opacity === undefined) {
+      const anchor = source === 'journey' ? this.anchor(panel) : null;
+      return {
+        ...country,
+        box: anchor?.box ?? country.box,
+        camera: anchor?.camera ?? country.camera,
+        opacity: 0,
+        backdrop: 0,
+      };
+    }
+    const resting = { ...country, opacity, contentOpacity: 1 };
+    return region
+      ? { ...resting, region, camera: mapRegions[region].artworkFrame, detail: 1, thumbnail: 1 }
+      : resting;
   }
 
   private anchor(panel: DOMRect) {
@@ -271,12 +358,12 @@ export class MapTransition {
     if (!rect?.width || !rect.height) return null;
     const visible = rect.bottom > panel.top && rect.top < panel.bottom;
     const viewBox = element?.querySelector('svg')?.viewBox?.baseVal;
-    const camera = viewBox?.width
-      ? { x: viewBox.x, y: viewBox.y, width: viewBox.width, height: viewBox.height }
-      : undefined;
+    const zoomed = viewBox?.width && viewBox.width < indiaFrame.width;
     return {
       visible,
-      camera,
+      camera: zoomed
+        ? { x: viewBox.x, y: viewBox.y, width: viewBox.width, height: viewBox.height }
+        : indiaFrame,
       box: {
         x: rect.left - panel.left,
         y: visible ? rect.top - panel.top : 24,
@@ -286,60 +373,19 @@ export class MapTransition {
     };
   }
 
-  private cityScene(country: MapScene, region: MapRegion): MapScene {
-    return {
-      ...country,
-      region,
-      camera: mapRegions[region].cityFrame,
-      detail: 1,
-    };
-  }
-
-  private stateScene(city: MapScene, region: MapRegion): MapScene {
-    return { ...city, camera: mapRegions[region].stateFrame, detail: 0.75 };
-  }
-
-  private animate(steps: Step[]): Promise<boolean> {
-    let startTime: number | undefined;
-    let from = this.scene()!;
-    let step = 0;
+  private animate(steps: Step<MapScene>[]): Promise<boolean> {
     return new Promise((resolve) => {
       this.resolve = resolve;
-      const advance = (time: number) => {
-        startTime ??= time;
-        let elapsed = time - startTime;
-        while (step < steps.length && elapsed >= steps[step][0]) {
-          const [duration, scene] = steps[step++];
-          startTime += duration;
-          elapsed -= duration;
-          from = scene;
-        }
-        if (step === steps.length) {
-          this.currentScene.set(from);
+      this.stop = playSteps(
+        this.scene()!,
+        steps,
+        mixScenes,
+        (scene) => this.currentScene.set(scene),
+        () => {
           this.resolve = undefined;
           resolve(true);
-          return;
-        }
-
-        const [duration, to] = steps[step];
-        const progress = elapsed / duration;
-        const t = progress * progress * (3 - 2 * progress);
-        this.currentScene.set({
-          box: interpolateBox(from.box, to.box, t),
-          camera: interpolateCamera(from.camera, to.camera, t),
-          region: to.region ?? from.region,
-          detail: from.detail + (to.detail - from.detail) * t,
-          thumbnail: from.thumbnail + (to.thumbnail - from.thumbnail) * t,
-          opacity: from.opacity + (to.opacity - from.opacity) * t,
-          backdrop: from.backdrop + (to.backdrop - from.backdrop) * t,
-          contentOpacity:
-            to.contentOpacity === undefined
-              ? undefined
-              : (from.contentOpacity ?? 0) * (1 - t) + to.contentOpacity * t,
-        });
-        this.frame = requestAnimationFrame(advance);
-      };
-      this.frame = requestAnimationFrame(advance);
+        },
+      );
     });
   }
 }
