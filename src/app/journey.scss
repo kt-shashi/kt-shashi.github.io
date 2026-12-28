@@ -79,48 +79,14 @@ svg {
 .city-mark {
   cursor: pointer;
 }
-.place-details {
-  position: fixed;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
-  grid-template-areas: 'photo heading' 'photo copy';
-  align-items: start;
-  column-gap: 1.15rem;
-  width: min(34rem, calc(100vw - 16px));
-  scrollbar-width: none;
-  overflow-y: auto;
-  padding: 1.25rem 3rem 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--coral);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+.city-mark .ping {
+  animation-iteration-count: 3;
+  animation-fill-mode: forwards;
 }
-.memory-photo {
-  grid-area: photo;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-}
-.place-heading { grid-area: heading; }
-.place-copy { grid-area: copy; }
-.place-details h3 {
-  font-size: 2rem;
-  margin: 0.5rem 0;
-}
-.place-details p {
-  font-size: 0.9rem;
-  margin: 0 0 0.75rem;
-}
-.close {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-  font-size: 1.5rem;
-  width: 44px;
-  height: 44px;
+.tour-start {
+  border-width: 0 0 1px;
+  padding-inline: 0;
   background: none;
-  border: 0;
 }
 @media (max-width: 700px) {
   .map-label {
@@ -140,17 +106,12 @@ svg {
     display: none;
   }
 
+  .city-mark circle:not(.ping) {
+    r: calc(14px * var(--label-scale));
+  }
   .map-caption {
     font-size: 0.5rem;
   }
-  .place-details {
-    grid-template-columns: clamp(58px, 18vw, 100px) minmax(0, 1fr);
-    grid-template-areas: 'photo heading' 'copy copy';
-    gap: .75rem;
-    padding: 1rem;
-  }
-  .place-heading { padding-right: 1.5rem; }
-  .place-details h3 { font-size: clamp(1.15rem, 5vw, 1.75rem); }
 }
 
 h1 {

@@ -300,6 +300,37 @@ describe('Map navigation', () => {
     expect(fixture.nativeElement.querySelector('main').style.opacity).toBe('');
   });
 
+  it('lets the Journey map finish zooming out when the visitor stays after all', async () => {
+    sessionStorage.setItem('portfolio-journey-intro', 'played');
+    const { fixture, router, transition } = await openSection('/journey');
+    const page: HTMLElement = fixture.nativeElement;
+    const view = () => page.querySelector('.map-stage svg')!.getAttribute('viewBox');
+    const overview = view();
+    page.querySelector<HTMLButtonElement>('button[aria-label^="Kolkata,"]')!.click();
+    fixture.detectChanges();
+    nextFrame(0);
+    nextFrame(600);
+    page.querySelector('nav')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(page.querySelector('#place-details')).toBeNull();
+    const away = router.navigateByUrl('/work');
+    await vi.waitFor(() => expect(transition.scene()).not.toBeNull());
+    fixture.detectChanges();
+    const back = router.navigateByUrl('/journey');
+    await expect(away).resolves.toBe(false);
+    await expect(back).resolves.toBe(false);
+    nextFrame(1000);
+    nextFrame(1800);
+    await fixture.whenStable();
+    expect(transition.scene()).toBeNull();
+    expect(view()).not.toBe(overview);
+    nextFrame(2000);
+    nextFrame(2600);
+    await fixture.whenStable();
+    expect(view()).toBe(overview);
+    sessionStorage.removeItem('portfolio-journey-intro');
+  });
+
   it('names the destination at once and skips the trip when the map is clicked', async () => {
     const { fixture, router, transition } = await openSection('/work');
     const navigation = router.navigateByUrl('/education');

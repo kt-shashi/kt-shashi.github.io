@@ -59,6 +59,61 @@ describe('Portfolio interactions', () => {
     c.peek(journey[0], event);
     expect(c.active()?.city).toBe('Gorakhpur');
   });
+  it.each(['Escape', '×'])('closes a city popup with %s while focus is inside it', async (how) => {
+    const f = await openPortfolio();
+    const page: HTMLElement = f.nativeElement;
+    const label = page.querySelector<HTMLButtonElement>('button[aria-label^="Kolkata,"]')!;
+    label.click();
+    await f.whenStable();
+    expect(document.activeElement?.id).toBe('place-details');
+    if (how === 'Escape') {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    } else {
+      const close = page.querySelector<HTMLButtonElement>('#place-details .close')!;
+      close.focus();
+      close.click();
+    }
+    await f.whenStable();
+    expect(page.querySelector('#place-details')).toBeNull();
+    expect(document.activeElement).toBe(label);
+  });
+  it('keeps a city popup inside the page area, clear of the bars around it', async () => {
+    const f = await openPortfolio();
+    const page: HTMLElement = f.nativeElement;
+    const label = page.querySelector<HTMLButtonElement>('button[aria-label^="Kolkata,"]')!;
+    page.querySelector('main')!.getBoundingClientRect = () => new DOMRect(0, 89, 390, 710);
+    label.getBoundingClientRect = () => new DOMRect(280, 420, 80, 44);
+    label.click();
+    await f.whenStable();
+    const popup = page.querySelector<HTMLElement>('#place-details')!;
+    expect(popup.style.maxHeight).toBe('694px');
+  });
+  it('walks through every stop on the tour without moving focus off its buttons', async () => {
+    const f = await openPortfolio();
+    const page: HTMLElement = f.nativeElement;
+    const button = (label: string) =>
+      page.querySelector<HTMLButtonElement>(`.tour button[aria-label="${label}"]`)!;
+    page.querySelector<HTMLButtonElement>('.tour-start')!.click();
+    await f.whenStable();
+    expect(button('Previous stop').getAttribute('aria-disabled')).toBe('true');
+    button('Next stop').focus();
+    for (const [index, place] of journey.entries()) {
+      expect(page.querySelector('#place-title')?.textContent).toBe(place.city);
+      expect(page.querySelector('.tour span')?.textContent).toBe(`${index + 1} of 5`);
+      if (index < journey.length - 1) button('Next stop').click();
+      await f.whenStable();
+      expect(document.activeElement).toBe(button('Next stop'));
+    }
+    expect(button('Next stop').getAttribute('aria-disabled')).toBe('true');
+    button('Next stop').click();
+    await f.whenStable();
+    expect(page.querySelector('#place-title')?.textContent).toBe('Mumbai');
+    page
+      .querySelector('#place-details')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await f.whenStable();
+    expect(page.querySelector('#place-title')?.textContent).toBe('Pune');
+  });
   it('leads from each page to the next one and from the last back to the map', async () => {
     const f = await openPortfolio();
     const page: HTMLElement = f.nativeElement;
@@ -94,7 +149,7 @@ describe('Portfolio interactions', () => {
     for (const p of journey.filter((p) => p.experience)) {
       await TestBed.inject(Router).navigateByUrl('/journey');
       await f.whenStable();
-      f.nativeElement.querySelector(`button[aria-label^="${p.city} —"]`).click();
+      f.nativeElement.querySelector(`button[aria-label^="${p.city},"]`).click();
       await f.whenStable();
       f.nativeElement.querySelector('#place-details a').click();
       await f.whenStable();
