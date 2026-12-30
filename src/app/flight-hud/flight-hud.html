@@ -1,0 +1,10 @@
+<div>
+  <span class="eyebrow">Next stop / {{ label() }}</span>
+  <strong>{{ place() }}</strong>
+  <span class="readout">
+    @let at = position();
+    {{ at.latitude | number: '1.2-2' }}° N&ensp;{{ at.longitude | number: '1.2-2' }}°
+    E&ensp;/&ensp;Alt {{ at.altitude | number: '1.0-0' }} km
+  </span>
+</div>
+<span class="skip"><kbd>Esc</kbd><span class="tap">Tap</span> to skip</span>

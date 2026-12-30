@@ -10,21 +10,25 @@
   letter-spacing: -0.03em;
 }
 .copy {
+  display: inline-block;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
   margin-left: 20px;
   padding: 10px;
   font-size: 0.7rem;
+  line-height: 1.6;
 }
 .copy-status {
   min-height: 1.5rem;
   margin-top: 1rem;
 }
 @media (max-width: 700px) {
-  .copy {
+  .email {
     display: block;
-    margin: 10px 0 0;
+  }
+  .copy {
+    margin: 10px 20px 0 0;
     padding-left: 0;
   }
   .contact h1 {

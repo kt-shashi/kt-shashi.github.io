@@ -82,6 +82,52 @@ describe('Journey landing animation', () => {
     expect(fixture.componentInstance.camera()).toEqual(fixture.componentInstance.frame);
   });
 
+  it('zooms into a chosen city before showing its popup, then back out when it closes', async () => {
+    sessionStorage.setItem('portfolio-journey-intro', 'played');
+    const fixture = await openJourney();
+    const component = fixture.componentInstance;
+    const page: HTMLElement = fixture.nativeElement;
+    const { point } = component.places[1];
+    page.querySelector<HTMLButtonElement>('button[aria-label^="Kolkata,"]')!.click();
+    fixture.detectChanges();
+    expect(component.moving()).toBe(true);
+    expect(page.querySelector('#place-details')!.classList).toContain('travelling');
+    nextFrame(0);
+    nextFrame(300);
+    const halfway = component.camera().width;
+    expect(halfway).toBeLessThan(component.frame.width);
+    nextFrame(600);
+    fixture.detectChanges();
+    expect(component.moving()).toBe(false);
+    expect(component.camera().width).toBeLessThan(halfway);
+    expect(component.camera().x + component.camera().width / 2).toBeCloseTo(point[0]);
+    expect(page.querySelector('#place-details')!.classList).not.toContain('travelling');
+    const visible = Array.from(page.querySelectorAll('button.map-label:not([hidden]) strong'));
+    expect(visible.map((label) => label.textContent)).toEqual(['Kolkata', 'Jamshedpur']);
+
+    component.close();
+    fixture.detectChanges();
+    expect(page.querySelector('#place-details')).toBeNull();
+    nextFrame(1000);
+    nextFrame(1600);
+    fixture.detectChanges();
+    expect(component.camera()).toEqual(component.frame);
+    expect(page.querySelectorAll('button.map-label:not([hidden])')).toHaveLength(5);
+    fixture.destroy();
+  });
+
+  it('opens a city without zooming when map animations are off', async () => {
+    localStorage.setItem('portfolio-map-animations', 'off');
+    const fixture = await openJourney();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector<HTMLButtonElement>('button[aria-label^="Pune,"]')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('#place-title')?.textContent).toBe('Pune');
+    expect(page.querySelector('#place-details')!.classList).not.toContain('travelling');
+    expect(fixture.componentInstance.camera()).toEqual(fixture.componentInstance.frame);
+    fixture.destroy();
+  });
+
   it('finishes immediately when Escape is pressed', async () => {
     const fixture = await openJourney();
     fixture.componentInstance.close();

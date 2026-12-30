@@ -11,8 +11,17 @@
   <div class="skills-grid">
     @for (group of skills; track group.name) {
       <div class="depth-card">
-        <h3>{{ group.name }}</h3>
-        <p>{{ group.items.join(' · ') }}</p>
+        <h2>{{ group.name }}</h2>
+        <ul class="tags">
+          @for (skill of group.items; track skill.name) {
+            <li>
+              {{ skill.name }}
+              @if (skill.level) {
+                <small>{{ skill.level }}</small>
+              }
+            </li>
+          }
+        </ul>
       </div>
     }
   </div>

@@ -27,13 +27,25 @@ a:hover,
   font-size: 1.2rem;
   font-weight: 650;
 }
-.brand span,
-.active {
+.brand span {
   color: var(--coral);
 }
-.active {
-  box-shadow: inset 2px 0 var(--coral);
+nav:not(.travelling) .active,
+.heading {
+  --marker: var(--coral);
+  color: var(--coral);
+  box-shadow: inset 2px 0 var(--marker);
+}
+nav:not(.travelling) .active {
   font-weight: 700;
+}
+.heading {
+  animation: heading 600ms infinite;
+}
+@keyframes heading {
+  50% {
+    --marker: transparent;
+  }
 }
 a:focus-visible {
   outline-offset: -3px;
@@ -56,12 +68,13 @@ a:focus-visible {
   .brand {
     font-size: 1rem;
   }
-  .active {
-    box-shadow: inset 0 -2px var(--coral);
+  nav:not(.travelling) .active,
+  .heading {
+    box-shadow: inset 0 -2px var(--marker);
   }
 }
 @media (max-width: 700px) {
   nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

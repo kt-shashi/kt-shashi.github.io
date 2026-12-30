@@ -1,16 +1,26 @@
 <section id="about" class="section-shell content-section about" aria-labelledby="about-title">
   <div class="section-heading">
-    <h1 id="about-title">A little more about Shashi.</h1>
+    <div>
+      <span class="eyebrow">06 / BEYOND WORK</span>
+      <h1 id="about-title">A little more about Shashi.</h1>
+    </div>
   </div>
   <div class="hobby-grid">
     @for (hobby of hobbies; track hobby.name) {
-    <article class="hobby-card depth-card">
-      <img [src]="hobby.image" alt="" draggable="false" data-cursor-exclude />
-      <div class="hobby-body">
-        <h2>{{ hobby.name }}</h2>
-        <p>{{ hobby.detail }}</p>
-      </div>
-    </article>
+      <article class="hobby-card depth-card">
+        <img
+          [src]="hobby.image"
+          alt=""
+          width="840"
+          height="840"
+          draggable="false"
+          data-cursor-exclude
+        />
+        <div class="hobby-body">
+          <h2>{{ hobby.name }}</h2>
+          <p>{{ hobby.detail }}</p>
+        </div>
+      </article>
     }
   </div>
 </section>

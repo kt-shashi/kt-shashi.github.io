@@ -12,9 +12,10 @@
   padding: 1.5rem 0;
   gap: 20px;
 }
-.employer-heading h3 {
+.employer-heading h2 {
   margin: 0;
   font-size: 1.2rem;
+  letter-spacing: -0.025em;
 }
 .employer-heading span {
   color: var(--muted);
@@ -34,9 +35,30 @@
   font-size: 0.75rem;
   margin: 1rem 0 0.3rem;
 }
-.job-meta > span:last-child {
+.job-meta .title {
   color: var(--muted);
   font-size: 0.75rem;
+}
+.highlights {
+  display: grid;
+  gap: 1.1rem;
+  margin: 1.75rem 0 0;
+}
+.highlights div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.highlights dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.highlights dd {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
 }
 .current {
   color: var(--coral);
@@ -73,6 +95,15 @@
   }
   .job h3 {
     font-size: 1.5rem;
+  }
+  .highlights {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 1.5rem;
+    margin-top: 1.25rem;
+  }
+  .highlights dd {
+    font-size: 1.6rem;
   }
   .employer-heading {
     align-items: start;

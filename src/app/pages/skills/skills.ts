@@ -7,5 +7,11 @@ import { skills } from '../../data/portfolio.data';
   styleUrl: './skills.scss',
 })
 export class SkillsPage {
-  readonly skills = skills;
+  readonly skills = skills.map((group) => ({
+    name: group.name,
+    items: group.items.map((item) => {
+      const [name, level] = item.split(' — ');
+      return { name, level };
+    }),
+  }));
 }
