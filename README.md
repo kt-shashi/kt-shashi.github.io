@@ -2,7 +2,7 @@
 
 I’m a full-stack developer. I built this portfolio around an interactive map of India, with stops in the cities where I’ve studied and worked. It also brings together my work experience and personal projects.
 
-Changing pages flies the map from one city to the next in quick zoom hops, inspired by the character switch in GTA V. Visitors can skip a flight with a click or Esc, or turn map animations off.
+Changing pages zooms the map out from one state to all of India and back in to the next, in quick hops inspired by the character switch in GTA V. The state then stays behind the page. Visitors can skip a flight with a click or Esc, or turn map animations off.
 
 [View the portfolio](https://kt-shashi.github.io/)
 

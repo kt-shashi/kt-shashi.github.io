@@ -41,10 +41,10 @@ describe('Map navigation', () => {
     return { fixture, router, transition: TestBed.inject(MapTransition) };
   }
 
-  it('fades Work, hops up to India, crosses it and drops into Jamshedpur for Projects', async () => {
+  it('zooms out from Maharashtra to India, crosses it and drops into Jharkhand for Projects', async () => {
     const { fixture, router, transition } = await openSection('/work');
     const background = fixture.nativeElement.querySelector('.map-background img');
-    expect(background.getAttribute('src')).toBe('images/maharashtra-districts.svg');
+    expect(background.getAttribute('src')).toBe('images/maharashtra-districts.webp');
     const navigation = router.navigateByUrl('/projects');
     await vi.waitFor(() => expect(transition.scene()?.region).toBe('maharashtra'));
     fixture.detectChanges();
@@ -62,80 +62,74 @@ describe('Map navigation', () => {
     expect(transition.scene()?.opacity).toBeCloseTo(1);
     expect(transition.scene()?.thumbnail).toBe(1);
     expect(transition.scene()?.camera).toEqual(mapRegions.maharashtra.artworkFrame);
-    nextFrame(580);
+    nextFrame(680);
     fixture.detectChanges();
     expect(layer.querySelector('svg path').namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(transition.scene()?.region).toBe('maharashtra');
     expect(transition.scene()!.camera.width).toBeGreaterThan(
       mapRegions.maharashtra.artworkFrame.width,
     );
     expect(transition.scene()!.camera.width).toBeLessThan(indiaFrame.width);
-    nextFrame(920);
-    const departureOverview = transition.scene()!.camera;
-    expect(departureOverview.width).toBe(indiaFrame.width);
-    expect(departureOverview.x).toBeLessThan(indiaFrame.x);
+    nextFrame(1120);
+    expect(transition.scene()?.camera).toEqual(indiaFrame);
+    expect(transition.scene()?.region).toBe('maharashtra');
+    expect(transition.scene()?.detail).toBe(0.75);
     expect(transition.route()).toBeNull();
-    nextFrame(1200);
-    const midFlightOverview = transition.scene()!.camera;
-    expect(midFlightOverview.x).toBeGreaterThan(departureOverview.x);
-    expect(midFlightOverview.width).toBe(indiaFrame.width);
+    nextFrame(1380);
+    expect(transition.scene()?.camera).toEqual(indiaFrame);
+    expect(transition.scene()?.detail).toBeCloseTo(0);
     expect(transition.route()!.blip.x).toBeGreaterThan(mapRegions.maharashtra.hub.x);
     expect(transition.route()!.blip.x).toBeLessThan(mapRegions.jharkhand.hub.x);
-    nextFrame(1480);
-    expect(transition.scene()?.camera.x).toBeGreaterThan(midFlightOverview.x);
+    nextFrame(1640);
+    expect(transition.scene()?.camera).toEqual(indiaFrame);
+    expect(transition.scene()?.region).toBe('jharkhand');
+    expect(transition.scene()?.detail).toBe(0.75);
     expect(transition.route()!.blip.x).toBeCloseTo(mapRegions.jharkhand.hub.x);
     expect(router.url).toBe('/work');
-    nextFrame(2160);
-    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.stateFrame);
-    nextFrame(2500);
+    nextFrame(2080);
+    expect(transition.scene()!.camera.width).toBeLessThan(indiaFrame.width);
+    nextFrame(2520);
     fixture.detectChanges();
-    expect(layer.querySelectorAll('.ping')).toHaveLength(1);
     await navigation;
     await fixture.whenStable();
     expect(router.url).toBe('/projects');
     expect(fixture.nativeElement.querySelector('.map-transition')).toBe(layer);
-    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.cityFrame);
-    nextFrame(2550);
-    nextFrame(2740);
-    fixture.detectChanges();
-    expect(transition.scene()?.box).toEqual(fullSizeBox);
-    expect(transition.scene()?.thumbnail).toBeCloseTo(0.5);
-    expect(transition.scene()!.camera.width).toBeGreaterThan(mapRegions.jharkhand.cityFrame.width);
-    expect(transition.scene()!.camera.width).toBeLessThan(mapRegions.jharkhand.artworkFrame.width);
-    expect(layer.querySelector('img').style.transform).toMatch(/scale\(1\./);
-    expect(transition.scene()?.contentOpacity).toBe(0);
-    nextFrame(3140);
-    fixture.detectChanges();
-    expect(transition.scene()?.box).toEqual(fullSizeBox);
-    expect(transition.scene()?.contentOpacity).toBeCloseTo(0.5);
-    expect(transition.scene()?.thumbnail).toBe(1);
-    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.artworkFrame);
+    // The flight ends on the view that stays behind the page, so only the page still moves.
     expect(layer.querySelector('svg')).toBeNull();
+    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.artworkFrame);
+    expect(transition.scene()?.thumbnail).toBe(1);
+    expect(transition.scene()?.contentOpacity).toBe(0);
+    nextFrame(2600);
+    nextFrame(2830);
+    expect(transition.scene()?.box).toEqual(fullSizeBox);
+    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.artworkFrame);
+    expect(transition.scene()?.contentOpacity).toBeCloseTo(0.5);
     nextFrame(3350);
     await fixture.whenStable();
     expect(transition.scene()).toBeNull();
     const map = fixture.nativeElement.querySelector('.map-background app-section-map');
-    expect(map.querySelector('img').getAttribute('src')).toBe('images/jharkhand-districts.svg');
+    expect(map.querySelector('img').getAttribute('src')).toBe('images/jharkhand-districts.webp');
     expect(map.querySelector('svg')).toBeNull();
     expect(map.getAttribute('aria-label')).toContain('Jamshedpur');
   });
 
-  it('holds Kolkata behind Education and clears the text before zooming out', async () => {
+  it('holds West Bengal behind Education and clears the text before zooming out', async () => {
     const { fixture, router, transition } = await openSection('/about');
     const entry = router.navigateByUrl('/education');
     await vi.waitFor(() => expect(transition.scene()).not.toBeNull());
     nextFrame(0);
-    nextFrame(1260);
+    nextFrame(1120);
     await entry;
     await fixture.whenStable();
     const cityBox = transition.scene()?.box;
-    expect(transition.scene()?.camera).toEqual(mapRegions['west-bengal'].cityFrame);
+    expect(transition.scene()?.camera).toEqual(mapRegions['west-bengal'].artworkFrame);
     expect(transition.scene()?.contentOpacity).toBe(0);
     nextFrame(1300);
-    nextFrame(1890);
+    nextFrame(1530);
     expect(transition.scene()?.box).toEqual(cityBox);
     expect(transition.scene()?.thumbnail).toBe(1);
     expect(transition.scene()?.contentOpacity).toBeCloseTo(0.5);
-    nextFrame(2100);
+    nextFrame(1760);
     await fixture.whenStable();
 
     const main = fixture.nativeElement.querySelector('main');
@@ -143,7 +137,7 @@ describe('Map navigation', () => {
     expect(main.querySelector('app-section-map')).toBeNull();
     const background = fixture.nativeElement.querySelector('.map-background app-section-map');
     expect(background.querySelector('img').getAttribute('src')).toBe(
-      'images/west-bengal-districts.svg',
+      'images/west-bengal-districts.webp',
     );
     expect(background.querySelector('svg')).toBeNull();
     main.scrollTop = 300;
@@ -157,16 +151,18 @@ describe('Map navigation', () => {
     expect(transition.scene()?.camera).toEqual(mapRegions['west-bengal'].artworkFrame);
     expect(transition.scene()?.opacity).toBeCloseTo(1);
     expect(transition.scene()?.thumbnail).toBe(1);
-    nextFrame(3580);
+    nextFrame(3680);
     expect(transition.scene()!.camera.width).toBeGreaterThan(
       mapRegions['west-bengal'].artworkFrame.width,
     );
-    nextFrame(3920);
+    nextFrame(4120);
     expect(transition.scene()?.camera).toEqual(indiaFrame);
     await exit;
     await fixture.whenStable();
-    nextFrame(4000);
-    nextFrame(4420);
+    nextFrame(4200);
+    nextFrame(4430);
+    expect(transition.scene()?.detail).toBeCloseTo(0.375);
+    nextFrame(4660);
     await fixture.whenStable();
     expect(transition.scene()).toBeNull();
     expect(fixture.nativeElement.querySelector('.map-background svg')).not.toBeNull();
@@ -191,11 +187,11 @@ describe('Map navigation', () => {
     await navigation;
     await fixture.whenStable();
     nextFrame(300);
-    nextFrame(510);
+    nextFrame(530);
     expect(transition.scene()?.region).toBeNull();
     expect(transition.scene()?.opacity).toBeCloseTo((1 + opacity) / 2);
     expect(transition.scene()?.contentOpacity).toBeCloseTo(0.5);
-    nextFrame(720);
+    nextFrame(760);
     await fixture.whenStable();
     expect(transition.scene()).toBeNull();
     expect(router.url).toBe('/contact');
@@ -218,45 +214,52 @@ describe('Map navigation', () => {
     expect(transition.scene()?.box).toEqual({ x: 90, y: 160, width: 620, height: 415.4 });
     expect(transition.scene()?.camera).toEqual(indiaFrame);
     expect(transition.scene()?.contentOpacity).toBe(0);
-    nextFrame(890);
+    nextFrame(910);
     expect(transition.scene()?.contentOpacity).toBeCloseTo(0.5);
-    nextFrame(1100);
+    nextFrame(1140);
     await fixture.whenStable();
     expect(transition.scene()).toBeNull();
     expect(fixture.nativeElement.querySelector('#journey')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.map-background')).toBeNull();
   });
 
-  it('takes a short hop between two pages set in the same city', async () => {
-    const { fixture, router, transition } = await openSection('/projects');
-    const navigation = router.navigateByUrl('/skills');
-    await vi.waitFor(() => expect(transition.scene()).not.toBeNull());
-    nextFrame(0);
-    let highest = 0;
-    for (let time = 20; time <= 920; time += 20) {
-      nextFrame(time);
-      highest = Math.max(highest, transition.scene()!.camera.width);
-      expect(transition.route()).toBeNull();
-    }
-    await expect(navigation).resolves.toBe(true);
-    await fixture.whenStable();
-    expect(highest).toBeGreaterThan(mapRegions.jharkhand.artworkFrame.width);
-    expect(highest).toBeLessThan(indiaFrame.width / 2);
-    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.cityFrame);
-  });
+  it.each([
+    ['in the same state', '/projects', '/skills', 'jharkhand', 'jharkhand', 2000],
+    ['in neighbouring states', '/education', '/projects', 'west-bengal', 'jharkhand', 2520],
+  ] as const)(
+    'goes back up to all of India between two pages set %s',
+    async (_, from, to, source, target, landing) => {
+      const { fixture, router, transition } = await openSection(from);
+      const navigation = router.navigateByUrl(to);
+      await vi.waitFor(() => expect(transition.scene()).not.toBeNull());
+      nextFrame(0);
+      nextFrame(1119);
+      expect(transition.scene()!.camera.width).toBeCloseTo(indiaFrame.width);
+      expect(transition.scene()?.region).toBe(source);
+      nextFrame(landing);
+      await expect(navigation).resolves.toBe(true);
+      await fixture.whenStable();
+      expect(transition.scene()?.region).toBe(target);
+      expect(transition.scene()?.camera).toEqual(mapRegions[target].artworkFrame);
+    },
+  );
 
-  it('flies from Kolkata to nearby Jamshedpur without going up to all of India', async () => {
-    const { router, transition } = await openSection('/education');
-    const navigation = router.navigateByUrl('/projects');
+  it('keeps going down when the visitor clicks the same link again', async () => {
+    const { router, transition } = await openSection('/work');
+    void router.navigateByUrl('/projects');
     await vi.waitFor(() => expect(transition.scene()).not.toBeNull());
     nextFrame(0);
-    nextFrame(580);
-    expect(transition.scene()!.camera.width).toBeLessThan(indiaFrame.width * 0.6);
-    nextFrame(1140);
-    expect(transition.route()!.blip.x).toBeCloseTo(mapRegions.jharkhand.hub.x);
-    nextFrame(1480);
-    await expect(navigation).resolves.toBe(true);
-    expect(transition.scene()?.camera).toEqual(mapRegions.jharkhand.cityFrame);
+    nextFrame(2000);
+    const held = transition.scene()!;
+    expect(held.camera.width).toBeLessThan(indiaFrame.width);
+    const again = router.navigateByUrl('/projects');
+    await new Promise((resolve) => setTimeout(resolve));
+    nextFrame(3000);
+    nextFrame(3200);
+    expect(transition.scene()!.camera.width).toBeLessThan(held.camera.width);
+    nextFrame(4000);
+    await again;
+    expect(router.url).toBe('/projects');
   });
 
   it('continues from where it is when the visitor picks another tab in mid-flight', async () => {
@@ -269,15 +272,15 @@ describe('Map navigation', () => {
     const second = router.navigateByUrl('/education');
     await expect(first).resolves.toBe(false);
     await vi.waitFor(() => expect(transition.destination()).toBe('education'));
-    expect(transition.scene()).toBe(held);
+    expect(transition.scene()).toEqual(held);
     nextFrame(1000);
-    nextFrame(1016);
+    nextFrame(1100);
     expect(transition.scene()?.contentOpacity).toBeUndefined();
     expect(transition.scene()!.camera.width).toBeGreaterThan(held!.camera.width);
     nextFrame(5000);
     await expect(second).resolves.toBe(true);
     await fixture.whenStable();
-    expect(transition.scene()?.camera).toEqual(mapRegions['west-bengal'].cityFrame);
+    expect(transition.scene()?.camera).toEqual(mapRegions['west-bengal'].artworkFrame);
   });
 
   it('comes back down when the visitor returns to the page they were leaving', async () => {
@@ -293,7 +296,7 @@ describe('Map navigation', () => {
     nextFrame(1380);
     expect(transition.scene()?.camera).toEqual(mapRegions.maharashtra.artworkFrame);
     expect(transition.scene()?.region).toBe('maharashtra');
-    nextFrame(1800);
+    nextFrame(1840);
     await fixture.whenStable();
     expect(transition.scene()).toBeNull();
     expect(router.url).toBe('/work');
@@ -320,7 +323,7 @@ describe('Map navigation', () => {
     await expect(away).resolves.toBe(false);
     await expect(back).resolves.toBe(false);
     nextFrame(1000);
-    nextFrame(1800);
+    nextFrame(1840);
     await fixture.whenStable();
     expect(transition.scene()).toBeNull();
     expect(view()).not.toBe(overview);
@@ -360,7 +363,7 @@ describe('Map navigation', () => {
     void router.navigateByUrl('/projects');
     await vi.waitFor(() => expect(transition.scene()).not.toBeNull());
     nextFrame(0);
-    nextFrame(920);
+    nextFrame(1120);
     fixture.detectChanges();
     expect(parseFloat(view.style.width)).toBeGreaterThan(2 * atWork);
     transition.finish();

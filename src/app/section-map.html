@@ -1,5 +1,5 @@
 @if (thumbnail() < 1) {
-  <svg [attr.viewBox]="viewBox()" [style.opacity]="1 - thumbnail()" aria-hidden="true">
+  <svg [attr.viewBox]="viewBox()" [style.opacity]="drawnOpacity()" aria-hidden="true">
     <g app-map-geography [dotted]="dotted()" />
     @if (detail(); as region) {
       <g [attr.opacity]="detailOpacity()">
@@ -13,35 +13,6 @@
           stroke-linejoin="round"
           vector-effect="non-scaling-stroke"
         />
-        <g [attr.opacity]="pinOpacity()">
-          @for (pin of region.pins; track pin.id) {
-            @if (landed()) {
-              <circle
-                class="ping"
-                [attr.cx]="pin.x"
-                [attr.cy]="pin.y"
-                [attr.r]="frame().width * 0.009"
-              />
-            }
-            <circle
-              [attr.cx]="pin.x"
-              [attr.cy]="pin.y"
-              [attr.r]="frame().width * 0.009"
-              fill="var(--coral)"
-              stroke="var(--navy)"
-              stroke-width="1.5"
-              vector-effect="non-scaling-stroke"
-            />
-            <text
-              [attr.x]="pin.x"
-              [attr.y]="pin.y - frame().width * 0.028"
-              [attr.font-size]="frame().width * 0.046"
-              text-anchor="middle"
-            >
-              {{ pin.name }}
-            </text>
-          }
-        </g>
       </g>
     }
     @if (route(); as route) {
@@ -65,7 +36,7 @@
 @if (thumbnailImage(); as image) {
   <img
     [src]="image"
-    [style.opacity]="thumbnail()"
+    [style.opacity]="artworkOpacity()"
     [style.transform]="thumbnailTransform()"
     alt=""
     aria-hidden="true"

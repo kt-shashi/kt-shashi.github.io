@@ -66,27 +66,17 @@ export function frameAt(x: number, y: number, width: number): MapBox {
   return { x: x - width / 2, y: y - height / 2, width, height };
 }
 
-function region(
-  name: keyof typeof statePaths,
-  stateFrame: MapBox,
-  artworkFrame: MapBox,
-  cityWidth: number,
-  ...cities: string[]
-) {
+function region(name: keyof typeof statePaths, artworkFrame: MapBox, ...cities: string[]) {
   const pins = journey
     .filter((place) => cities.includes(place.id))
     .map((place) => {
       const [x, y] = project(place.coordinates);
       return { id: place.id, name: place.city, x, y };
     });
-  const x = pins.reduce((sum, pin) => sum + pin.x, 0) / pins.length;
-  const y = pins.reduce((sum, pin) => sum + pin.y, 0) / pins.length;
   return {
     name,
     outline: statePaths[name],
-    stateFrame,
     artworkFrame,
-    cityFrame: frameAt(x, y, cityWidth),
     pins,
     /** Where a route to or from this state ends: the latest of its cities. */
     hub: pins[pins.length - 1],
@@ -95,28 +85,9 @@ function region(
 
 // Artwork frames register the district SVGs to the same projection as the animated map.
 export const mapRegions = {
-  maharashtra: region(
-    'Maharashtra',
-    frameAt(431, 566, 375),
-    frameAt(427.382, 566.414, 433.162),
-    200,
-    'mumbai',
-    'pune',
-  ),
-  jharkhand: region(
-    'Jharkhand',
-    frameAt(717, 399, 218),
-    frameAt(717.723, 398.958, 249.054),
-    106,
-    'jamshedpur',
-  ),
-  'west-bengal': region(
-    'West Bengal',
-    frameAt(789, 373, 342),
-    frameAt(788.789, 373.713, 336.96),
-    126,
-    'kolkata',
-  ),
+  maharashtra: region('Maharashtra', frameAt(427.382, 566.414, 433.162), 'mumbai', 'pune'),
+  jharkhand: region('Jharkhand', frameAt(717.723, 398.958, 249.054), 'jamshedpur'),
+  'west-bengal': region('West Bengal', frameAt(788.789, 373.713, 336.96), 'kolkata'),
 };
 
 export const sectionRegions = {

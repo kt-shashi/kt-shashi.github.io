@@ -2,8 +2,8 @@ import { centreOf, frameAt, indiaFrame, mapAspect, MapBox, Point } from './data/
 
 type Ease = (t: number) => number;
 
-/** Covers most of the distance at once, then drifts, like each jump of GTA V’s switch camera. */
-export const snap: Ease = (t) => 1 - (1 - t) ** 4;
+/** Pulls away fast, then drifts almost to a stop, like each jump of GTA V’s switch camera. */
+export const snap: Ease = (t) => 1 - (1 - t ** 1.5) ** 4;
 export const glide: Ease = (t) => t * t * (3 - 2 * t);
 
 export interface Step<T> {
@@ -63,27 +63,6 @@ export function zoomCamera(from: MapBox, to: MapBox, t: number): MapBox {
 export function hops(from: MapBox, to: MapBox): MapBox[] {
   const ratio = Math.max(from.width / to.width, to.width / from.width);
   return ratio > 1.8 ? [zoomCamera(from, to, 0.5), to] : [to];
-}
-
-/** India, leaning towards the part of the map the camera is leaving or heading for. */
-export function overview(towards: MapBox): MapBox {
-  const target = centreOf(towards);
-  const middle = centreOf(indiaFrame);
-  return {
-    ...indiaFrame,
-    x: indiaFrame.x + (target.x - middle.x) * 0.3,
-    y: indiaFrame.y + (target.y - middle.y) * 0.1,
-  };
-}
-
-/** One jump above two views, or null when they are far enough apart to need all of India. */
-export function sharedView(from: MapBox, to: MapBox): MapBox | null {
-  const left = Math.min(from.x, to.x);
-  const top = Math.min(from.y, to.y);
-  const width = Math.max(from.x + from.width, to.x + to.width) - left;
-  const height = Math.max(from.y + from.height, to.y + to.height) - top;
-  const span = Math.max(1.15 * Math.max(width, height / mapAspect), 1.5 * from.width);
-  return span > indiaFrame.width * 0.6 ? null : frameAt(left + width / 2, top + height / 2, span);
 }
 
 export type Route = readonly [from: Point, to: Point];

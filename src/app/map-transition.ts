@@ -18,17 +18,7 @@ import {
   mapRegions,
   sectionRegions,
 } from './data/map-views';
-import {
-  flyRoute,
-  hops,
-  overview,
-  playSteps,
-  Route,
-  sharedView,
-  snap,
-  Step,
-  zoomCamera,
-} from './map-flight';
+import { flyRoute, hops, playSteps, Route, snap, Step, zoomCamera } from './map-flight';
 
 interface MapScene {
   box: MapBox;
@@ -39,7 +29,7 @@ interface MapScene {
   opacity: number;
   backdrop: number;
   contentOpacity?: number;
-  /** How much of the route between the two cities has been flown. */
+  /** How far the trip has crossed India, from 0 on the way up to 1 on the way down. */
   route: number;
 }
 
@@ -49,10 +39,10 @@ interface Trip {
 }
 
 const clearTime = 240;
-const hopTime = 340;
-const panTime = 560;
+const hopTime = 440;
+const crossTime = 520;
 const settleTime = 380;
-const revealTime = 420;
+const revealTime = 460;
 const animationPreference = 'portfolio-map-animations';
 export const stateMapOpacity = 0.32;
 
@@ -76,6 +66,8 @@ function storedAnimationsEnabled(): boolean {
 
 function mixScenes(from: MapScene, to: MapScene, t: number): MapScene {
   const mix = (a: number, b: number) => a + (b - a) * t;
+  // One outline fades away before the other state lights up.
+  const swap = from.region && to.region && from.region !== to.region;
   return {
     box: {
       x: mix(from.box.x, to.box.x),
@@ -84,8 +76,12 @@ function mixScenes(from: MapScene, to: MapScene, t: number): MapScene {
       height: mix(from.box.height, to.box.height),
     },
     camera: zoomCamera(from.camera, to.camera, t),
-    region: to.region ?? from.region,
-    detail: mix(from.detail, to.detail),
+    region: swap && t < 0.5 ? from.region : (to.region ?? from.region),
+    detail: swap
+      ? t < 0.5
+        ? from.detail * (1 - 2 * t)
+        : to.detail * (2 * t - 1)
+      : mix(from.detail, to.detail),
     thumbnail: mix(from.thumbnail, to.thumbnail),
     opacity: mix(from.opacity, to.opacity),
     backdrop: mix(from.backdrop, to.backdrop),
@@ -119,6 +115,7 @@ function routeBetween(source: MapSection, destination: MapSection): Route | null
   return from && to && from !== to ? [mapRegions[from].hub, mapRegions[to].hub] : null;
 }
 
+/** Climbs from wherever the map is to all of India, then drops onto the destination’s state. */
 function flightSteps(
   start: MapScene,
   country: MapScene,
@@ -126,13 +123,10 @@ function flightSteps(
   hasRoute: boolean,
 ): Step<MapScene>[] {
   const region = sectionRegions[destination];
-  const target = region && mapRegions[region];
   const zoomedIn = start.camera.width < indiaFrame.width * 0.95;
   const steps: Step<MapScene>[] = [];
-  const hop = (camera: MapBox, view?: Partial<MapScene>) =>
+  const hop = (camera: MapBox, view: Partial<MapScene>) =>
     steps.push({ duration: hopTime, ease: snap, to: { ...country, camera, ...view } });
-  const cross = (camera: MapBox, view?: Partial<MapScene>) =>
-    steps.push({ duration: panTime, to: { ...country, camera, route: 1, ...view } });
 
   // Clear the page away, unless the flight picks up from one that already has.
   if (start.opacity < 1 || start.backdrop < 1 || start.contentOpacity) {
@@ -143,7 +137,7 @@ function flightSteps(
       to: {
         ...start,
         box: country.box,
-        camera: target || zoomedIn ? start.camera : lifted,
+        camera: region || zoomedIn ? start.camera : lifted,
         opacity: 1,
         backdrop: 1,
         contentOpacity: start.contentOpacity === undefined ? undefined : 0,
@@ -151,25 +145,22 @@ function flightSteps(
     });
   }
 
-  if (!target) {
-    if (zoomedIn) hops(start.camera, indiaFrame).forEach((camera) => hop(camera));
-    return steps;
+  // A trip that is already on its way down carries on from there.
+  if (zoomedIn && !start.route) {
+    const leaving = { region: start.region, detail: start.region ? 0.75 : 0 };
+    hops(start.camera, indiaFrame).forEach((camera) => hop(camera, leaving));
   }
+  if (!region) return steps;
 
-  const outlined = { region, detail: 0.75 };
-  const nearby = sharedView(start.camera, target.stateFrame);
-  if (nearby) {
-    hop(nearby, hasRoute ? {} : outlined);
-    if (hasRoute) cross(nearby, outlined);
-  } else {
-    const approach = zoomedIn ? overview(target.stateFrame) : indiaFrame;
-    if (zoomedIn) {
-      hops(start.camera, overview(start.camera)).forEach((camera) => hop(camera));
-      cross(approach);
-    }
-    hops(approach, target.stateFrame).forEach((camera) => hop(camera, { ...outlined, route: 1 }));
+  const outlined = { region, detail: 0.75, route: 1 };
+  if (hasRoute && start.route < 1) {
+    steps.push({ duration: crossTime, to: { ...country, ...outlined } });
   }
-  hop(target.cityFrame, { region, detail: 1, route: 1 });
+  const { artworkFrame } = mapRegions[region];
+  const from = zoomedIn && start.route ? start.camera : indiaFrame;
+  hops(from, artworkFrame).forEach((camera) =>
+    hop(camera, camera === artworkFrame ? { ...outlined, detail: 1, thumbnail: 1 } : outlined),
+  );
   return steps;
 }
 
@@ -276,12 +267,13 @@ export class MapTransition {
 
     this.navigationId = id;
     const country = countryScene(panel);
-    const start = held ?? this.departure(source, country, panel);
-    this.currentScene.set(start);
+    let start = held ?? this.departure(source, country, panel);
     // Clicking the same link again carries on with the trip that is already under way.
     if (!held || this.destination() !== destination) {
+      start = { ...start, route: 0 };
       this.trip.set({ destination, route: held ? null : routeBetween(source, destination) });
     }
+    this.currentScene.set(start);
     return this.animate(flightSteps(start, country, destination, !!this.trip()?.route));
   }
 
@@ -293,18 +285,25 @@ export class MapTransition {
     const anchor = destination === 'journey' && !fragment ? this.anchor(panel) : null;
     const region = sectionRegions[destination];
     const opacity = mapBackgroundOpacity(destination);
-    const hidden = { ...scene, contentOpacity: scene.contentOpacity ?? 0 };
+    const hidden = {
+      ...scene,
+      region: region ?? scene.region,
+      contentOpacity: scene.contentOpacity ?? 0,
+    };
     this.currentScene.set(hidden);
     const steps: Step<MapScene>[] = [];
     if (opacity !== undefined) {
       const resting = region
-        ? { ...hidden, region, camera: mapRegions[region].artworkFrame, thumbnail: 1 }
-        : { ...hidden, camera: indiaFrame, thumbnail: 0 };
-      if (region) steps.push({ duration: settleTime, to: resting });
+        ? { ...hidden, camera: mapRegions[region].artworkFrame, thumbnail: 1 }
+        : { ...hidden, camera: indiaFrame, detail: 0, thumbnail: 0 };
+      // A flight lands on this view. Only a trip that was called off still has to get there.
+      if (region && scene.camera !== resting.camera) {
+        steps.push({ duration: settleTime, to: resting });
+      }
       steps.push({ duration: revealTime, to: { ...resting, opacity, contentOpacity: 1 } });
     } else {
       const positioned = anchor?.visible
-        ? { ...hidden, box: anchor.box, camera: indiaFrame, thumbnail: 0 }
+        ? { ...hidden, box: anchor.box, camera: indiaFrame, detail: 0, thumbnail: 0 }
         : hidden;
       if (anchor?.visible) steps.push({ duration: settleTime, to: positioned });
       steps.push({
