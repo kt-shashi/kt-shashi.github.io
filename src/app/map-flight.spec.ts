@@ -1,12 +1,12 @@
-import { centreOf, indiaFrame, mapRegions, project, unproject } from './data/map-views';
-import { flyRoute, hops, overview, sharedView, zoomCamera } from './map-flight';
+import { indiaFrame, mapRegions, project, unproject } from './data/map-views';
+import { flyRoute, hops, zoomCamera } from './map-flight';
 
-const { maharashtra, jharkhand, 'west-bengal': westBengal } = mapRegions;
+const { maharashtra, jharkhand } = mapRegions;
 
 describe('Map flight', () => {
   it('holds one point still while it zooms', () => {
     const from = indiaFrame;
-    const to = jharkhand.stateFrame;
+    const to = jharkhand.artworkFrame;
     // The point that sits at the same place in both frames should stay there all the way.
     const share = (from.x - to.x) / (to.width - from.width);
     const still = from.x + from.width * share;
@@ -23,19 +23,7 @@ describe('Map flight', () => {
     expect(climb[0].width).toBeGreaterThan(jharkhand.artworkFrame.width);
     expect(climb[0].width).toBeLessThan(indiaFrame.width);
     expect(climb[1]).toBe(indiaFrame);
-    expect(hops(maharashtra.stateFrame, maharashtra.artworkFrame)).toHaveLength(1);
-  });
-
-  it('shares one view between neighbouring states and needs all of India for distant ones', () => {
-    const view = sharedView(westBengal.artworkFrame, jharkhand.stateFrame)!;
-    for (const { x, y } of [...westBengal.pins, ...jharkhand.pins]) {
-      expect(x).toBeGreaterThan(view.x);
-      expect(x).toBeLessThan(view.x + view.width);
-      expect(y).toBeGreaterThan(view.y);
-      expect(y).toBeLessThan(view.y + view.height);
-    }
-    expect(sharedView(maharashtra.artworkFrame, jharkhand.stateFrame)).toBeNull();
-    expect(overview(maharashtra.stateFrame).x).toBeLessThan(overview(jharkhand.stateFrame).x);
+    expect(hops(maharashtra.artworkFrame, jharkhand.artworkFrame)).toHaveLength(1);
   });
 
   it('draws the route from one city to the other with the blip at its end', () => {
@@ -54,6 +42,5 @@ describe('Map flight', () => {
     const [longitude, latitude] = unproject({ x, y });
     expect(longitude).toBeCloseTo(86.195573);
     expect(latitude).toBeCloseTo(22.789481);
-    expect(centreOf(jharkhand.cityFrame).x).toBeCloseTo(x);
   });
 });

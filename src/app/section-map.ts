@@ -30,22 +30,13 @@ export class SectionMap {
     const region = this.region();
     return region ? mapRegions[region] : null;
   });
-  readonly frame = computed(() => this.camera() ?? this.detail()?.cityFrame ?? indiaFrame);
-  readonly dotted = computed(() => this.frame() === indiaFrame);
-  readonly pinOpacity = computed(() => {
-    const region = this.detail();
-    if (!region) return 0;
-    const zoom =
-      (region.stateFrame.width - this.frame().width) /
-      (region.stateFrame.width - region.cityFrame.width);
-    // The district artwork names the same cities, so these go before it takes over.
-    return Math.min(1, Math.max(0, zoom)) * Math.max(0, 1 - 4 * this.thumbnail());
-  });
-  readonly landed = computed(() => this.pinOpacity() > 0.95);
+  readonly frame = computed(() => this.camera() ?? this.detail()?.artworkFrame ?? indiaFrame);
+  /** Dots are slow to redraw, so a map that a camera moves over has plain lines throughout. */
+  readonly dotted = computed(() => !this.camera());
   readonly viewBox = computed(() => viewBox(this.frame()));
   readonly thumbnailImage = computed(() => {
     const region = this.region();
-    return region ? `images/${region}-districts.svg` : null;
+    return region ? `images/${region}-districts.webp` : null;
   });
   readonly thumbnailTransform = computed(() => {
     const camera = this.camera();
@@ -58,6 +49,9 @@ export class SectionMap {
     return `translate(${(offsetX / camera.width) * 100}%, ${(offsetY / camera.height) * 100}%) scale(${scale})`;
   });
   readonly thumbnail = computed(() => this.thumbnailOpacity() ?? (this.region() ? 1 : 0));
+  // One map is always solid while they swap, so the state never dims on the way.
+  readonly drawnOpacity = computed(() => Math.min(1, 2 - 2 * this.thumbnail()));
+  readonly artworkOpacity = computed(() => Math.min(1, 2 * this.thumbnail()));
   readonly cropStyle = computed(() => {
     const frame = this.frame();
     const artwork = this.detail()?.artworkFrame;

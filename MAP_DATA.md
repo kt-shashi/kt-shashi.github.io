@@ -33,6 +33,10 @@ https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_popul
 
 The Angular component applies the same Mercator mapping to the typed longitude/latitude coordinates. Label offsets are independent from projected points and are connected with leader lines. The generated file exports projection constants so rendering and point placement stay aligned.
 
+## District maps
+
+The state pages show `public/images/*-districts.webp`. Each is its `*-districts.svg` original drawn 1600 pixels wide, because browsers can take most of a second to draw the SVG for the first time. After editing an SVG, export its WebP again at the same proportions.
+
 ## Regeneration
 
 ```sh
